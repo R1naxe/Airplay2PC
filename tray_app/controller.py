@@ -2,12 +2,14 @@
 import os
 from pathlib import Path
 import subprocess
+import sys
 import threading
 import time
 import uuid
 import psutil
 from .settings import ROOT, validate
 from .windows import Job, NamedEvent, CREATE_SUSPENDED
+
 
 
 def port_owner(port=7000):
@@ -86,7 +88,7 @@ class Controller:
                 env['AIRPLAY2PC_OUTPUT_DELAY_MS'] = str(settings['output_delay_ms'])
                 if settings['diagnostics']:
                     env['AIRPLAY_TIMING_LOG_DIR'] = str(runtime/'timing')
-                args = [str(self.root/'.venv/Scripts/python.exe'), '-u', str(self.root/'tray_app/runner.py'),
+                args = [sys.executable, '-u', str(self.root/'tray_app/runner.py'),
                         '-m', settings['name'], '-n', settings['interface'], '-ftor', '61']
                 self.process = subprocess.Popen(args, cwd=runtime, env=env, stdin=subprocess.DEVNULL,
                           stdout=self.log, stderr=subprocess.STDOUT,
