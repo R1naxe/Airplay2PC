@@ -130,26 +130,19 @@ index 5500a7f..da11a3d 100644
          self.set_audio_params(self, audio_format)
  
          """ variables we get via RTCP from Control class """
-@@ -452,11 +466,21 @@ class Audio:
+@@ -452,11 +466,13 @@ class Audio:
      def init_audio_sink(self):
          codecLatencySec = 0
          self.pa = pyaudio.PyAudio()
 +        # frames_per_buffer must exceed a whole realtime packet (up to 1024 samples);
 +        # with 4 the writes block and self-pace ~30% slower than realtime (drift + resend storm).
-+        out_rate = 48000
-+        host_idx = None
-+        for i in range(self.pa.get_host_api_count()):
-+            info = self.pa.get_host_api_info_by_index(i)
-+            if 'DirectSound' in info.get('name', ''):
-+                host_idx = info.get('defaultOutputDevice')
-+                break
-+        self.sink = self.pa.open(format=self.pa.get_format_from_width(2),
-+                                 channels=self.channel_count,
-+                                 rate=out_rate,
-+                                 output=True,
-+                                 output_device_index=host_idx,
-+                                 frames_per_buffer=2048,
-+                                 )
+         self.sink = self.pa.open(format=self.pa.get_format_from_width(2),
+                                  channels=self.channel_count,
+                                  rate=self.sample_rate,
+                                  output=True,
+-                                 frames_per_buffer=4,
++                                 frames_per_buffer=4096,
+                                  )
          # nice Python3 crash if we don't check self.sink is null. Not harmful, but should check.
          if not self.sink:
 @@ -464,13 +480,13 @@ class Audio:
@@ -198,7 +191,7 @@ index 5500a7f..da11a3d 100644
 +            # Sink is 16-bit; 24-bit ALAC streams must be converted, not passed through.
 +            format=av.AudioFormat('s16').packed,
 +            layout='mono' if self.channel_count == 1 else 'stereo',
-             rate=48000,
+             rate=self.sample_rate,
          )
  
 @@ -567,15 +595,19 @@ class Audio:
