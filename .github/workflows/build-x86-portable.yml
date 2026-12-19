@@ -1,0 +1,90 @@
+name: Build Portable x86 (32-bit) Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-x86:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Airplay2PC
+        uses: actions/checkout@v4
+
+      - name: Set up 32-bit Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          architecture: x86
+
+      - name: Download 32-bit FFmpeg dev libraries for PyAV
+        shell: pwsh
+        run: |
+          $url = "https://github.com"
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg-win32.zip
+          Expand-Archive -Path ffmpeg-win32.zip -DestinationPath C:\ffmpeg-win32
+          $ffmpegRoot = (Get-ChildItem C:\ffmpeg-win32 -Directory | Select-Object -First 1).FullName
+          echo "FFMPEG_ROOT=$ffmpegRoot" >> $env:GITHUB_ENV
+          echo "$ffmpegRoot\bin" >> $env:GITHUB_PATH
+
+      - name: Build 32-bit wheels (netifaces & PyAV)
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip wheel setuptools cython
+          mkdir C:\wheels32
+          # Kompilera netifaces (använder MSVC x86 automatiskt)
+          pip wheel netifaces==0.11.0 --no-binary :all: -w C:\wheels32
+          # Kompilera PyAV (av) mot 32-bitars FFmpeg
+          $env:INCLUDE = "$env:FFMPEG_ROOT\include;$env:INCLUDE"
+          $env:LIB = "$env:FFMPEG_ROOT\lib;$env:LIB"
+          pip wheel "av<13" --no-binary :all: -w C:\wheels32
+
+      - name: Prepare Portable 32-bit Python Environment
+        shell: pwsh
+        run: |
+          mkdir dist\Airplay2PC-x86
+          # Hämta Windows 32-bitars embeddable Python 3.10.11
+          Invoke-WebRequest -Uri "https://python.org" -OutFile py32.zip
+          Expand-Archive -Path py32.zip -DestinationPath dist\Airplay2PC-x86\python
+          
+          # Aktivera site-packages i embeddable Python
+          $pth = Get-ChildItem dist\Airplay2PC-x86\python\*._pth
+          (Get-Content $pth) -replace '#import site', 'import site' | Set-Content $pth
+          Add-Content -Path $pth -Value "..\app"
+
+          # Kopiera 32-bitars FFmpeg DLL-filer så PyAV hittar dem på IoT-maskinen
+          Copy-Item "$env:FFMPEG_ROOT\bin\*.dll" -Destination dist\Airplay2PC-x86\python\
+
+          # Installera alla 32-bitars paket direkt i den portabla mappen
+          python -m pip install --target dist\Airplay2PC-x86\python\Lib\site-packages --find-links C:\wheels32 `
+            netifaces==0.11.0 `
+            "av<13" `
+            zeroconf biplist pycryptodome hexdump srptools hkdf cryptography requests PyAudio pycaw pystray pillow psutil
+
+      - name: Fetch and patch airplay2-receiver
+        shell: pwsh
+        run: |
+          mkdir dist\Airplay2PC-x86\app
+          Copy-Item -Recurse tray_app, assets, packaging -Destination dist\Airplay2PC-x86\app\
+          git clone https://github.com dist\Airplay2PC-x86\app\vendor\airplay2-receiver
+          git -C dist\Airplay2PC-x86\app\vendor\airplay2-receiver checkout 6c343d3679ddb561c61566985acaaf587d0a3bd3
+          python packaging/apply_patches.py dist\Airplay2PC-x86\app\vendor\airplay2-receiver patches/windows-playback.patch patches/timing-diagnostics.patch patches/output-delay.patch patches/network-discovery.patch
+
+      - name: Create startup script for Windows 10 IoT
+        shell: pwsh
+        run: |
+          $bat = @"
+          @echo off
+          cd /d "%~dp0app"
+          start "" "..\python\pythonw.exe" -m tray_app
+          "@
+          Set-Content -Path "dist\Airplay2PC-x86\Start-Airplay2PC.bat" -Value $bat -Encoding ASCII
+
+      - name: Upload Portable x86 ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Airplay2PC-Portable-x86
+          path: dist/Airplay2PC-x86
