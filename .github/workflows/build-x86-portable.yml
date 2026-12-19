@@ -80,7 +80,24 @@ jobs:
       - name: Configure 48kHz DirectSound audio for x86 IoT
         shell: pwsh
         run: |
-          python -c "p = r'dist\Airplay2PC-x86\app\vendor\airplay2-receiver\ap2\connections\audio.py'; s = open(p, encoding='utf-8').read(); old = '        self.sink = self.pa.open(format=self.pa.get_format_from_width(2),\n                                 channels=self.channel_count,\n                                 rate=self.sample_rate,\n                                 output=True,\n                                 frames_per_buffer=4096,\n                                 )'; new = '        host_idx = next((i.get(\"defaultOutputDevice\") for i in (self.pa.get_host_api_info_by_index(x) for x in range(self.pa.get_host_api_count())) if \"DirectSound\" in i.get(\"name\", \"\")), None)\n        self.sink = self.pa.open(format=self.pa.get_format_from_width(2), channels=self.channel_count, rate=48000, output=True, output_device_index=host_idx, frames_per_buffer=2048)'; open(p, 'w', encoding='utf-8').write(s.replace(old, new).replace('rate=self.sample_rate,', 'rate=48000,'))"
+          @'
+          import re
+          p = r"dist\Airplay2PC-x86\app\vendor\airplay2-receiver\ap2\connections\audio.py"
+          s = open(p, encoding="utf-8").read()
+          new_sink = (
+              "        host_idx = next((i.get('defaultOutputDevice') for i in "
+              "(self.pa.get_host_api_info_by_index(x) for x in range(self.pa.get_host_api_count())) "
+              "if 'DirectSound' in i.get('name', '')), None)\n"
+              "        self.sink = self.pa.open(format=self.pa.get_format_from_width(2), "
+              "channels=self.channel_count, rate=48000, output=True, "
+              "output_device_index=host_idx, frames_per_buffer=2048)"
+          )
+          s, n = re.subn(r"        self\.sink = self\.pa\.open\([\s\S]*?\)", new_sink, s, count=1)
+          assert n == 1, "Hittade inte self.pa.open"
+          s = s.replace("rate=self.sample_rate,", "rate=48000,")
+          open(p, "w", encoding="utf-8").write(s)
+          print("OK: 48kHz DirectSound inlagt!")
+          '@ | python -
 
       - name: Create startup script for Windows 10 IoT
         shell: pwsh
