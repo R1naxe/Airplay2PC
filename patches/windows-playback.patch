@@ -130,7 +130,7 @@ index 5500a7f..da11a3d 100644
          self.set_audio_params(self, audio_format)
  
          """ variables we get via RTCP from Control class """
-@@ -452,11 +466,13 @@ class Audio:
+@@ -452,11 +466,21 @@ class Audio:
      def init_audio_sink(self):
          codecLatencySec = 0
          self.pa = pyaudio.PyAudio()
