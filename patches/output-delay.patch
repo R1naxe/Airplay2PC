@@ -16,7 +16,7 @@
 +                if delay_ms:
 +                    from timing.output_delay import PcmDelay
 +                    if getattr(self, '_output_delay', None) is None:
-+                        self._output_delay = PcmDelay(delay_ms, self.sample_rate, self.channel_count)
++                        self._output_delay = PcmDelay(delay_ms, 48000, self.channel_count)
 +                    pcm = self._output_delay.process(pcm)
 +                return pcm
              except ValueError as e:
