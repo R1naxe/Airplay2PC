@@ -92,7 +92,7 @@ class Controller:
                         '-m', settings['name'], '-n', settings['interface'], '-ftor', '61']
                 self.process = subprocess.Popen(args, cwd=runtime, env=env, stdin=subprocess.DEVNULL,
                           stdout=self.log, stderr=subprocess.STDOUT,
-                          creationflags=subprocess.CREATE_NO_WINDOW | CREATE_SUSPENDED)
+                          creationflags=subprocess.CREATE_NO_WINDOW | CREATE_SUSPENDED | subprocess.HIGH_PRIORITY_CLASS)
                 self.job.assign(self.process)  # before any Python or child code can run
                 psutil.Process(self.process.pid).resume()
                 deadline = time.perf_counter()+15
