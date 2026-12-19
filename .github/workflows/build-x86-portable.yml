@@ -78,4 +78,3 @@ jobs:
         with:
           name: Airplay2PC-Portable-x86
           path: dist/Airplay2PC-x86
-****
