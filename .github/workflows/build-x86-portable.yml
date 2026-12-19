@@ -71,7 +71,7 @@ jobs:
         shell: pwsh
         run: |
           mkdir dist\Airplay2PC-x86\app
-          Copy-Item -Recurse tray_app, assets, packaging -Destination dist\Airplay2PC-x86\app\
+          Copy-Item -Recurse tray_app, assets, packaging, timing -Destination dist\Airplay2PC-x86\app\
           git clone https://github.com/openairplay/airplay2-receiver.git dist\Airplay2PC-x86\app\vendor\airplay2-receiver
           git -C dist\Airplay2PC-x86\app\vendor\airplay2-receiver checkout 6c343d3679ddb561c61566985acaaf587d0a3bd3
           python packaging/apply_patches.py dist\Airplay2PC-x86\app\vendor\airplay2-receiver patches/windows-playback.patch patches/timing-diagnostics.patch patches/output-delay.patch patches/network-discovery.patch
