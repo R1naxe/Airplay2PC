@@ -70,11 +70,7 @@ jobs:
       - name: Create startup script for Windows 10 IoT
         shell: pwsh
         run: |
-          $bat = @"
-          @echo off
-          cd /d "%~dp0app"
-          start "" "..\python\pythonw.exe" -m tray_app
-          "@
+          $bat = "@echo off`r`ncd /d `"%~dp0app`"`r`nstart `"`" `"..\python\pythonw.exe`" -m tray_app"
           Set-Content -Path "dist\Airplay2PC-x86\Start-Airplay2PC.bat" -Value $bat -Encoding ASCII
 
       - name: Upload Portable x86 ZIP
